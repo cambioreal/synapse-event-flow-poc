@@ -1,0 +1,311 @@
+/*
+  CSS da POC.
+  Decisao: usar CSS puro para a demo ser autocontida e para o foco ficar no fluxo
+  Synapse, nao em tooling frontend. Os comentarios explicam o papel de cada grupo.
+*/
+
+:root {
+  /* Forca tema claro para screenshots e acesso LAN previsiveis. */
+  color-scheme: light;
+
+  /* Fundo levemente cinza separa a pagina dos paineis brancos. */
+  --bg: #f6f7f9;
+
+  /* Cor dos paineis/tabelas. */
+  --panel: #ffffff;
+
+  /* Texto primario com contraste alto, mas menos pesado que preto puro. */
+  --text: #172033;
+
+  /* Texto secundario para ids, timestamps e detalhes operacionais. */
+  --muted: #667085;
+
+  /* Linha de borda neutra para separar paineis sem poluir a leitura. */
+  --line: #d7dce5;
+
+  /* Verde para estados processados/online. */
+  --green: #147d64;
+
+  /* Ambar para pendente/aguardando worker. */
+  --amber: #9a6700;
+
+  /* Vermelho para offline/falha. */
+  --red: #b42318;
+
+  /* Azul para badges informativos, como sequence. */
+  --blue: #175cd3;
+}
+
+* {
+  /* border-box simplifica calculo de largura em grids responsivos. */
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  /* Pilha system-ui evita baixar fonte externa e funciona offline/LAN. */
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.shell {
+  /* Limita largura em telas grandes e preserva margem em telas pequenas. */
+  width: min(1440px, calc(100vw - 32px));
+  margin: 0 auto;
+  padding: 20px 0 28px;
+}
+
+.topbar,
+.toolbar,
+.panel,
+.metric {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  /* Raio pequeno segue a diretriz de UI utilitaria, sem cards exagerados. */
+  border-radius: 8px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+}
+
+h1,
+h2,
+p {
+  /* Reset local para evitar margens imprevisiveis nos paineis. */
+  margin: 0;
+}
+
+h1 {
+  font-size: 22px;
+  line-height: 1.2;
+  /* Letter spacing zero evita distorcer ids/termos tecnicos. */
+  letter-spacing: 0;
+}
+
+h2 {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.topbar p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status {
+  min-width: 92px;
+  border-radius: 999px;
+  padding: 7px 10px;
+  color: #ffffff;
+  background: var(--red);
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.status.online {
+  /* Online vira verde quando Socket.IO conecta. */
+  background: var(--green);
+}
+
+.toolbar {
+  /* Primeiras colunas sao inputs; botoes usam largura pelo conteudo. */
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 120px repeat(6, max-content);
+  gap: 10px;
+  align-items: end;
+  margin-top: 14px;
+  padding: 12px;
+}
+
+label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+input,
+button {
+  /* Altura fixa evita layout shift quando usuario interage. */
+  min-height: 38px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font: inherit;
+}
+
+input {
+  width: 100%;
+  padding: 0 10px;
+  color: var(--text);
+  background: #ffffff;
+}
+
+button {
+  padding: 0 12px;
+  color: #ffffff;
+  background: #26364d;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+button:hover {
+  background: #344761;
+}
+
+.metrics {
+  /* Cinco cards: um para cada etapa principal do pipeline. */
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.metric {
+  padding: 12px;
+}
+
+.metric span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.metric strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.grid {
+  /* Dois paineis por linha em desktop para comparar outbox/inbox/event store. */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.panel {
+  min-height: 280px;
+  overflow: hidden;
+}
+
+.panel.wide {
+  /* Projection e log usam largura total porque sao a leitura final/timeline. */
+  grid-column: 1 / -1;
+  min-height: 160px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows,
+.log,
+.projection-list {
+  /* Scroll interno impede que tabelas longas empurrem toda a pagina. */
+  max-height: 330px;
+  overflow: auto;
+  padding: 10px;
+}
+
+.row,
+.projection {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #e4e7ec;
+  border-radius: 6px;
+  background: #fbfcfd;
+}
+
+.row + .row,
+.projection + .projection,
+.log-line + .log-line {
+  margin-top: 8px;
+}
+
+.row-top,
+.projection-top,
+.log-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.mono {
+  /* IDs/event_ids ficam mais legiveis em monospace. */
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eaf1ff;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pill.ok {
+  background: #e8f7f1;
+  color: var(--green);
+}
+
+.pill.wait {
+  background: #fff4d6;
+  color: var(--amber);
+}
+
+.pill.fail {
+  background: #ffebe9;
+  color: var(--red);
+}
+
+.projection strong {
+  /* Saldo e a informacao principal do read model. */
+  font-size: 26px;
+}
+
+.log-line {
+  padding: 8px 0;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 13px;
+}
+
+@media (max-width: 980px) {
+  .toolbar,
+  .metrics,
+  .grid {
+    /* Em telas menores, tudo vira uma coluna para evitar overflow horizontal. */
+    grid-template-columns: 1fr;
+  }
+
+  .panel.wide {
+    grid-column: auto;
+  }
+}

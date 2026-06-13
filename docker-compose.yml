@@ -1,0 +1,93 @@
+# Docker Compose autocontido para a POC.
+# Decisao: usar RabbitMQ e MySQL proprios, nao shared-infra, para a demo ser isolada,
+# reproduzivel e segura para testes didaticos.
+services:
+  app:
+    # Build local do backend Node + UI estatica.
+    build: .
+
+    # A app so inicia depois que banco e broker estiverem saudaveis.
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    environment:
+      # Porta interna do Node. Tambem publicada no host para acesso LAN.
+      PORT: 3100
+
+      # Conexao MySQL pelo nome do service dentro da rede Docker.
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: synapse_poc
+      DB_PASSWORD: synapse_poc
+      DB_DATABASE: synapse_poc
+
+      # Broker AMQP isolado da POC. O vhost e /, escapado como %2f na URL.
+      RABBITMQ_URL: amqp://synapse_poc:synapse_poc@rabbitmq:5672/%2f
+
+      # Nome do exchange canonico do Synapse/Event Engine.
+      SYNAPSE_EXCHANGE: cambioreal.events
+
+      # Fila propria do sample. O nome da fila nao e `sample`; sample.# e o binding.
+      SYNAPSE_QUEUE: synapse.poc.events
+
+      # Routing pattern para a fila receber todos os eventos sample.*.
+      SYNAPSE_BINDING: sample.#
+
+      # Tenant fixo para mostrar o campo tenant_id no envelope.
+      TENANT_ID: poc-tenant
+
+    ports:
+      # Publica em 0.0.0.0:3100. Outro computador na LAN acessa http://<ip-host>:3100.
+      - "3100:3100"
+
+  mysql:
+    # MySQL 8 porque o Event Engine real usa semantica de transacao/lock compativel.
+    image: mysql:8.4
+    environment:
+      # Credenciais simples e descartaveis para ambiente de POC.
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: synapse_poc
+      MYSQL_USER: synapse_poc
+      MYSQL_PASSWORD: synapse_poc
+    ports:
+      # Porta nao padrao para evitar conflito com outros MySQL locais/shared.
+      - "3319:3306"
+    healthcheck:
+      # Healthcheck garante que a app nao tente migrar antes do MySQL aceitar conexoes.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      # Volume nomeado preserva os eventos entre restarts da POC.
+      - synapse-poc-mysql:/var/lib/mysql
+
+  rabbitmq:
+    # Management image para a UI do RabbitMQ ficar disponivel em :15689.
+    image: rabbitmq:3.13-management
+    environment:
+      # Usuario dedicado da POC, separado do RabbitMQ shared/k3s.
+      RABBITMQ_DEFAULT_USER: synapse_poc
+      RABBITMQ_DEFAULT_PASS: synapse_poc
+    ports:
+      # AMQP publicado em porta nao padrao para nao colidir com brokers existentes.
+      - "5689:5672"
+      # Management UI publicada para inspecionar exchange, binding e fila.
+      - "15689:15672"
+    healthcheck:
+      # rabbitmq-diagnostics valida que o node Erlang/RabbitMQ esta responsivo.
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      # Volume preserva filas/exchanges em restart do container.
+      - synapse-poc-rabbitmq:/var/lib/rabbitmq
+
+volumes:
+  # Volumes nomeados deixam claro o que pertence a POC e pode ser removido sem afetar shared.
+  synapse-poc-mysql:
+  synapse-poc-rabbitmq:

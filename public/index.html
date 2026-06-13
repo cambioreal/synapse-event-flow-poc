@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <!-- UTF-8 preserva labels em portugues e evita problemas com acentos na UI. -->
+    <meta charset="utf-8">
+
+    <!-- Layout responsivo para a POC funcionar em notebook e em outro computador da LAN. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Titulo do browser; a app em si nao tem build step nem roteamento SPA. -->
+    <title>Synapse Event Flow POC</title>
+
+    <!-- CSS estatico simples para manter o foco no fluxo de eventos. -->
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <!-- Cabecalho mostra a topologia RabbitMQ real e o status WebSocket. -->
+      <header class="topbar">
+        <div>
+          <h1>Synapse Event Flow POC</h1>
+          <p id="topology">RabbitMQ conectando...</p>
+        </div>
+        <div class="status" id="connection">offline</div>
+      </header>
+
+      <!-- Toolbar de comandos: os tres primeiros criam eventos de negocio;
+           os tres ultimos executam manualmente as etapas do pipeline. -->
+      <section class="toolbar">
+        <label>
+          Conta
+          <!-- aggregate_id usado em outbox, event store, inbox, projection e replay. -->
+          <input id="accountId" value="acct-demo-001" autocomplete="off">
+        </label>
+        <label>
+          Valor
+          <!-- Valor decimal para humanos; o backend converte para minor units. -->
+          <input id="amount" type="number" min="0.01" step="0.01" value="125.50">
+        </label>
+        <button data-action="open">Abrir</button>
+        <button data-action="deposit">Depositar</button>
+        <button data-action="withdraw">Sacar</button>
+        <button data-action="publish">Publicar outbox</button>
+        <button data-action="process">Processar inbox</button>
+        <button data-action="replay">Replay</button>
+      </section>
+
+      <!-- Contadores compactos de cada etapa do fluxo. -->
+      <section class="metrics" id="metrics"></section>
+
+      <section class="grid">
+        <!-- Projection e o estado materializado; Hydrate mostra que ele pode ser reconstruido. -->
+        <article class="panel wide">
+          <div class="panel-head">
+            <h2>Projection / Hydrate</h2>
+          </div>
+          <div id="projections" class="projection-list"></div>
+        </article>
+
+        <!-- Outbox: onde comandos de negocio viram eventos pendentes de publicacao. -->
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Outbox</h2>
+          </div>
+          <div id="outbox" class="rows"></div>
+        </article>
+
+        <!-- Inbox: onde mensagens recebidas do RabbitMQ aguardam processamento idempotente. -->
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Inbox</h2>
+          </div>
+          <div id="inbox" class="rows"></div>
+        </article>
+
+        <!-- Event Store: historico append-only, base do replay. -->
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Event Store</h2>
+          </div>
+          <div id="events" class="rows"></div>
+        </article>
+
+        <!-- Replay Runs: registro visual das hidratacoes executadas. -->
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Replay Runs</h2>
+          </div>
+          <div id="replays" class="rows"></div>
+        </article>
+
+        <!-- Live Log: timeline operacional do que os workers fizeram. -->
+        <article class="panel wide">
+          <div class="panel-head">
+            <h2>Live Log</h2>
+          </div>
+          <div id="logs" class="log"></div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Socket.IO e servido pelo proprio backend Node. -->
+    <script src="/socket.io/socket.io.js"></script>
+
+    <!-- app.js contem chamadas de API e renderizacao dos snapshots. -->
+    <script src="/app.js"></script>
+  </body>
+</html>

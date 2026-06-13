@@ -1,0 +1,17 @@
+{
+  "name": "synapse-event-flow-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Synapse/Event Engine POC with outbox, inbox, event store, replay and RabbitMQ.",
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node --check src/server.js && node --check src/db.js && node --check src/eventFlow.js && node --check src/rabbitmq.js"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.4",
+    "express": "^4.19.2",
+    "mysql2": "^3.11.0",
+    "socket.io": "^4.7.5"
+  }
+}
